@@ -1,55 +1,10 @@
 import csv
 import json
-import math
 from pathlib import Path
-from datetime import datetime
 
-RADIUS_EARTH_M = 6378137.0
-
-SCRIPT_DIR = Path(__file__).resolve().parent
-INPUT_CSV = SCRIPT_DIR / "Parks_Tree_Inventory.csv"
-OUTPUT_GEOJSON = SCRIPT_DIR / "trees.geojson"
-OUTPUT_ARRAY_JSON = SCRIPT_DIR / "trees.json" 
-
-X_FIELD = "X"
-Y_FIELD = "Y"
-ID_FIELD = "OBJECTID"
-
-
-def mercator_to_lonlat(x: float, y: float) -> tuple[float, float]:
-    lon = (x / RADIUS_EARTH_M) * (180.0 / math.pi)
-    lat = (2.0 * math.atan(math.exp(y / RADIUS_EARTH_M)) - math.pi / 2.0) * (180.0 / math.pi)
-    return lon, lat
-
-
-def parse_date(value: str) -> str | None:
-    if value is None:
-        return None
-    v = value.strip()
-    if not v:
-        return None
-
-    for fmt in ("%Y/%m/%d %H:%M:%S%z", "%Y-%m-%d %H:%M:%S%z", "%Y/%m/%d", "%Y-%m-%d"):
-        try:
-            dt = datetime.strptime(v, fmt)
-            return dt.isoformat()
-        except ValueError:
-            pass
-
-    return v
-
-
-def detect_dialect(path: Path) -> csv.Dialect:
-    with path.open("r", newline="", encoding="utf-8-sig") as f:
-        sample = f.read(8192)
-
-    if sample.count("\t") > sample.count(","):
-        return csv.excel_tab
-
-    try:
-        return csv.Sniffer().sniff(sample, delimiters=[",", "\t", ";", "|"])
-    except csv.Error:
-        return csv.excel_tab
+from .config import ID_FIELD, X_FIELD, Y_FIELD
+from .coords import mercator_to_lonlat
+from .parsing import detect_dialect, parse_date
 
 
 def convert_csv_to_geojson(input_csv: Path, out_geojson: Path, out_array_json: Path | None) -> None:
@@ -154,15 +109,3 @@ def convert_csv_to_geojson(input_csv: Path, out_geojson: Path, out_array_json: P
     if out_array_json is not None:
         with out_array_json.open("w", encoding="utf-8") as out:
             json.dump(array_rows, out, ensure_ascii=False, indent=2)
-
-
-def main():
-    convert_csv_to_geojson(INPUT_CSV, OUTPUT_GEOJSON, OUTPUT_ARRAY_JSON)
-    print(f"Input: {INPUT_CSV}")
-    print(f"Output: {OUTPUT_GEOJSON}")
-    if OUTPUT_ARRAY_JSON is not None:
-        print(f"Output: {OUTPUT_ARRAY_JSON}")
-
-
-if __name__ == "__main__":
-    main()
