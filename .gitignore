@@ -3,3 +3,4 @@ venv/
 *.csv
 *.geojson
 *.json
+__pycache__/

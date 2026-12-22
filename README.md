@@ -38,7 +38,7 @@ Below are the required software programs and instructions for installing and usi
 
 8. Place the `Parks_Tree_Inventory.csv` file into the root directory of this repo
 
-9. Process the raw data: `python3 app.py`
+9. Process the raw data: `python3 -m py`
 
 10. Launch an HTTP server: `python3 -m http.server`
 
